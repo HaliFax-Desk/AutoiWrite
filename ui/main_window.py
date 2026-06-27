@@ -1,25 +1,4 @@
-"""
-主窗口 - 菜单栏（账户/任务/关于）+ 左右面板（控制/终端）
-
-功能架构：
-  菜单栏：
-    账户 → Unipus账户（四标签配置对话框）| 模型账户（DeepSeek Key）
-    任务 → 班级信息 | 当前状态 | 所有作业
-    关于 → AutoiWrite 版本信息
-  
-  左侧面板（50%）：
-    按钮行：开始任务 | 中止任务 | 查询状态
-    输入作业：URL 输入框 + 提交作业按钮（支持手动链接或"所有作业"点选）
-  
-  右侧面板（50%）：暗色终端实时显示日志
-
-认证管理：
-  启动时 _auto_verify() 验证一次 Cookie，成功后 _verified = True。
-  后续所有操作通过 _ensure_ready() 检查，仅在 session 丢失时重新验证，
-  避免每次操作都弹验证窗口。
-
-Developer: Zhovice | Contact: zhovices@outlook.com | Date: 2026-06-26
-"""
+"""主窗口"""
 import os
 import json
 import re
@@ -153,13 +132,7 @@ class MainWindow(QMainWindow):
         # 关于
         about_menu = bar.addMenu("关于")
         about_menu.addAction("AutoiWrite", lambda: QMessageBox.about(
-            self, "关于",
-            "AutoiWrite v1.0\n"
-            "iWrite 自动写作工具\n"
-            "基于 PyQt6 + DeepSeek API\n\n"
-            "Developer: Zhovice\n"
-            "Contact: zhovices@outlook.com\n"
-            "Date: 2026-06-26"
+            self, "关于", "AutoiWrite v1.0\niWrite 自动写作工具\nPowered by DeepSeek"
         ))
 
     # ========== UI ==========
@@ -204,7 +177,7 @@ class MainWindow(QMainWindow):
         url_row = QHBoxLayout()
         self.url_input = QLineEdit()
         self.url_input.setPlaceholderText(
-            "https://iwrite.unipus.cn/student/showTask?id=XXXXXX&clsId=YYYYYY&isCtheory=0"
+            "https://iwrite.unipus.cn/student/showTask?id=337113&clsId=10213475&isCtheory=0"
         )
         self.url_input.returnPressed.connect(self._submit_url)
         url_row.addWidget(self.url_input)
@@ -260,10 +233,11 @@ class MainWindow(QMainWindow):
             user_id=self.config.get("userId", 0),
             on_apply=self._on_dialog_apply,
         )
-        dlg.exec()
-        # 无论确定还是应用，对话框内部已处理好
-        # 重新加载 config（如果是应用，_on_dialog_apply 已做验证）
-        self._load_config()
+        if dlg.exec():
+            # 对话框已保存 config，重新加载并验证
+            self._load_config()
+            self._reload_public_info()
+            self._verified = True
 
     def _on_dialog_apply(self):
         """点应用后：重新加载配置并验证"""
